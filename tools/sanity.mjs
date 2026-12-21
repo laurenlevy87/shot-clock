@@ -48,4 +48,18 @@ for (const file of files) {
   }
 }
 
+const built = readFileSync('dist/index.html', 'utf8');
+const legalChecks = [
+  ['trademark title', /Shot Clock<sup class="tm">™<\/sup>/],
+  ['copyright footer', /© 2026 Lauren Levy · Shot Clock™\. All rights reserved\./],
+  ['About & Legal control', /id="legal-open"/],
+  ['About & Legal dialog', /id="legal-modal"[\s\S]*role="dialog"[\s\S]*aria-modal="true"/],
+];
+for (const [label, pattern] of legalChecks) {
+  if (!pattern.test(built)) {
+    console.error(`sanity failed: missing ${label}`);
+    process.exit(1);
+  }
+}
+
 console.log(`sanity ok: ${files.length} dist files, required assets present, no secrets/PHI/emails`);

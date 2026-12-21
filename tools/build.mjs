@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const CACHE = 'shot-clock-v2';
+const CACHE = 'shot-clock-v3';
 rmSync('dist', { recursive: true, force: true });
 
 const files = [];

@@ -345,9 +345,62 @@ function renderDifferences() {
   `;
 }
 
+let legalReturnFocus = null;
+
+function legalOpen() {
+  return !$('legal-modal').hidden;
+}
+
+function openLegal() {
+  legalReturnFocus = document.activeElement;
+  $('legal-modal').hidden = false;
+  $('legal-modal').classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  $('legal-close').focus();
+}
+
+function closeLegal() {
+  if (!legalOpen()) return;
+  $('legal-modal').hidden = true;
+  $('legal-modal').classList.add('hidden');
+  document.body.classList.remove('modal-open');
+  if (legalReturnFocus && typeof legalReturnFocus.focus === 'function') legalReturnFocus.focus();
+  legalReturnFocus = null;
+}
+
+function bindLegal() {
+  $('legal-open').addEventListener('click', openLegal);
+  $('legal-close').addEventListener('click', closeLegal);
+  $('legal-modal').addEventListener('click', (event) => {
+    if (event.target === $('legal-modal')) closeLegal();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!legalOpen()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeLegal();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [...$('legal-modal').querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => !el.hasAttribute('disabled'));
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+}
+
 function bind() {
   $('theme-toggle').addEventListener('click', toggleTheme);
   $('reset-btn').addEventListener('click', resetAll);
+  bindLegal();
   $('intake').addEventListener('submit', buildPlan);
   $('intake').addEventListener('change', (event) => {
     if (event.target.name === 'mode') {
