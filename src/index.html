@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5b4bdb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Shot Clock">
+  <meta name="description" content="Personalized pediatric immunization visit plans for delayed or split-up schedules, using AAP 2026 or the CDC schedule currently posted.">
+  <title>Shot Clock — pediatric vaccine visit planner</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="brand">
+      <img src="./icon.svg" alt="" width="40" height="40">
+      <div>
+        <p class="eyebrow">Pediatric visit planner</p>
+        <h1>Shot Clock</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="ghost" id="theme-toggle" aria-label="Toggle color theme">Theme</button>
+      <button type="button" class="danger" id="reset-btn">New Patient / Reset</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Primary">
+    <a href="#/plan" data-route="plan">Visit plan</a>
+    <a href="#/differences" data-route="differences">AAP vs CDC</a>
+    <a href="#/about" data-route="about">Disclaimer</a>
+  </nav>
+
+  <main id="main">
+    <section id="view-plan" class="view">
+      <aside class="disclaimer-banner" role="note">
+        Educational planning tool for parents and clinicians. Verify every dose against official AAP and CDC schedules and with the child’s pediatrician before administering. All calculations run locally in this browser. No date of birth, age, or dose history is stored or transmitted.
+      </aside>
+
+      <div class="layout">
+        <form id="intake" class="panel" autocomplete="off">
+          <h2>Patient intake</h2>
+          <p class="privacy">Nothing on this page is saved. Use <strong>New Patient / Reset</strong> to wipe every field and build a brand-new plan.</p>
+
+          <fieldset>
+            <legend>Age entry</legend>
+            <div class="seg" role="radiogroup" aria-label="Age entry mode">
+              <label><input type="radio" name="mode" value="dob" checked> Date of birth</label>
+              <label><input type="radio" name="mode" value="age"> Current age only</label>
+            </div>
+            <div id="dob-fields" class="field">
+              <label for="dob">Date of birth</label>
+              <input id="dob" name="dob" type="date">
+              <p class="hint">Gives exact calendar visit dates. The date stays in this browser tab only.</p>
+            </div>
+            <div id="age-fields" class="grid-3 hidden">
+              <div class="field"><label for="age-years">Years</label><input id="age-years" type="number" min="0" max="18" value="0"></div>
+              <div class="field"><label for="age-months">Months</label><input id="age-months" type="number" min="0" max="11" value="2"></div>
+              <div class="field"><label for="age-days">Days</label><input id="age-days" type="number" min="0" max="30" value="0"></div>
+              <p class="hint span-3">Zero-DOB privacy mode. Visit cards show target ages instead of calendar dates.</p>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Guideline</legend>
+            <div class="seg" role="radiogroup" aria-label="Guideline">
+              <label><input type="radio" name="guideline" value="aap" checked> AAP 2026 (Red Book)</label>
+              <label><input type="radio" name="guideline" value="cdc"> CDC (Currently Posted 2025 Schedule)</label>
+            </div>
+            <p class="note" id="stay-note"></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Prior doses</legend>
+            <p class="hint">Record doses already given. Combination vaccines automatically credit their component antigens. Invalid doses are flagged and repeated in the new plan.</p>
+            <div id="prior-list" class="prior-list"></div>
+            <button type="button" class="ghost" id="add-prior">Add prior dose</button>
+            <div id="prior-flags" class="flags" aria-live="polite"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Delay and split-up controls</legend>
+            <div class="field">
+              <label for="max-inj">Max injections per visit</label>
+              <select id="max-inj">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="standard" selected>Standard (routine)</option>
+              </select>
+              <p class="hint">Oral rotavirus does not count as an injection.</p>
+            </div>
+            <div class="field">
+              <label for="spacing">Minimum spacing between split visits</label>
+              <select id="spacing">
+                <option value="2">2 weeks</option>
+                <option value="4" selected>4 weeks</option>
+                <option value="6">6 weeks</option>
+                <option value="8">8 weeks</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="check"><input type="checkbox" id="delay-start"> Don’t start until age</label>
+              <div class="grid-2">
+                <input id="delay-years" type="number" min="0" max="18" value="0" aria-label="Delay start years">
+                <input id="delay-months" type="number" min="0" max="11" value="0" aria-label="Delay start months">
+              </div>
+            </div>
+            <div id="vaccine-prefs" class="prefs"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Products and extras</legend>
+            <label class="check"><input type="checkbox" id="use-combos"> Combination vaccines (“fewest needle sticks”)</label>
+            <label class="check"><input type="checkbox" id="mmrv-pref"> Parent prefers MMRV for the first dose at 12–47 months (CDC)</label>
+            <label class="check"><input type="checkbox" id="include-flu"> Include influenza</label>
+            <label class="check"><input type="checkbox" id="include-covid"> Include COVID-19</label>
+            <label class="check"><input type="checkbox" id="include-rsv"> Include RSV infant antibody</label>
+            <label class="check"><input type="checkbox" id="florida"> Florida childcare and school checkpoints</label>
+          </fieldset>
+
+          <button type="submit" class="primary" id="build-btn">Build visit plan</button>
+        </form>
+
+        <section class="results" aria-live="polite">
+          <div id="empty-state" class="panel empty">
+            <h2>Visit-by-visit plan</h2>
+            <p>Enter a date of birth or current age, then build a plan. The schedule is generated from scratch for this patient only.</p>
+          </div>
+          <div id="plan-output" class="hidden"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="view-differences" class="view hidden">
+      <div class="panel">
+        <h2>AAP 2026 vs CDC currently posted (2025)</h2>
+        <p id="diff-intro"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Topic</th><th>CDC posted 2025</th><th>AAP 2026</th></tr>
+            </thead>
+            <tbody id="diff-body"></tbody>
+          </table>
+        </div>
+        <ul class="sources" id="diff-sources"></ul>
+      </div>
+    </section>
+
+    <section id="view-about" class="view hidden">
+      <div class="panel">
+        <h2>Parent and clinician disclaimer</h2>
+        <p>Shot Clock is an educational planning tool for parents and clinicians. It builds a visit-by-visit immunization plan for families who want to delay or split up vaccines. It is not a medical order, not a complete substitute for the official schedules, and not a record of vaccines given.</p>
+        <p>Verify every dose against the official AAP 2026 schedule or the CDC schedule currently posted, and with the child’s pediatrician, before administering any vaccine.</p>
+        <p>All calculations run locally in the browser. Shot Clock does not store or transmit dates of birth, ages, or prior doses.</p>
+        <p>Healthy routine and catch-up rules are included. High-risk conditions, travel doses, and product-specific COVID-19 series still need clinician review.</p>
+        <p class="copy">© Lauren Levy, MD</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>© Lauren Levy, MD · Shot Clock v1 · Clinical sources last verified December 20, 2026</p>
+  </footer>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
