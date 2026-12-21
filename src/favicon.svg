@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Shot Clock">
-  <rect width="64" height="64" rx="14" fill="#5b4bdb"/>
-  <circle cx="32" cy="32" r="18" fill="none" stroke="#ffffff" stroke-width="4"/>
-  <path d="M32 20v13l9 5" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="46" y="10" width="8" height="16" rx="2" fill="#ffe08a"/>
-  <rect x="48" y="8" width="4" height="4" rx="1" fill="#ffe08a"/>
+  <rect width="64" height="64" rx="18" fill="#5b4bdb"/>
+  <circle cx="30" cy="34" r="16" fill="none" stroke="#ffffff" stroke-width="3.5"/>
+  <path d="M30 24v11l8 4.5" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="44" y="12" width="8" height="15" rx="2.5" fill="#ffe08a"/>
+  <rect x="46.2" y="9.5" width="3.6" height="3.6" rx="1" fill="#ffe08a"/>
 </svg>

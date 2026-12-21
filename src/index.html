@@ -15,121 +15,152 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+
   <header class="top">
     <div class="brand">
-      <img src="./icon.svg" alt="" width="40" height="40">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="44" height="44">
+          <rect width="64" height="64" rx="18" fill="#5b4bdb"/>
+          <circle cx="30" cy="34" r="16" fill="none" stroke="#fff" stroke-width="3.5"/>
+          <path d="M30 24v11l8 4.5" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="44" y="12" width="8" height="15" rx="2.5" fill="#ffe08a"/>
+          <rect x="46.2" y="9.5" width="3.6" height="3.6" rx="1" fill="#ffe08a"/>
+        </svg>
+      </span>
       <div>
-        <p class="eyebrow">Pediatric visit planner</p>
         <h1>Shot Clock</h1>
+        <p class="subtitle">Personalized vaccine visits for families who want to delay or split doses</p>
       </div>
     </div>
     <div class="top-actions">
-      <button type="button" class="ghost" id="theme-toggle" aria-label="Toggle color theme">Theme</button>
-      <button type="button" class="danger" id="reset-btn">New Patient / Reset</button>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M16.5 13.2A6.4 6.4 0 0 1 10.8 4.8 7 7 0 1 0 19.2 14a6.3 6.3 0 0 1-2.7-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="reset-btn" id="reset-btn">New Patient</button>
     </div>
   </header>
 
   <nav class="tabs" aria-label="Primary">
-    <a href="#/plan" data-route="plan">Visit plan</a>
-    <a href="#/differences" data-route="differences">AAP vs CDC</a>
-    <a href="#/about" data-route="about">Disclaimer</a>
+    <a href="#/plan" data-route="plan">Schedule</a>
+    <a href="#/differences" data-route="differences">CDC vs. AAP</a>
   </nav>
 
   <main id="main">
     <section id="view-plan" class="view">
       <aside class="disclaimer-banner" role="note">
-        Educational planning tool for parents and clinicians. Verify every dose against official AAP and CDC schedules and with the child’s pediatrician before administering. All calculations run locally in this browser. No date of birth, age, or dose history is stored or transmitted.
+        Educational planning tool. Verify every dose with the official schedule and the child’s pediatrician. Calculations stay in this browser — no date of birth, age, or dose history is stored.
       </aside>
 
       <div class="layout">
-        <form id="intake" class="panel" autocomplete="off">
-          <h2>Patient intake</h2>
-          <p class="privacy">Nothing on this page is saved. Use <strong>New Patient / Reset</strong> to wipe every field and build a brand-new plan.</p>
+        <form id="intake" class="panel intake" autocomplete="off">
+          <div class="panel-head">
+            <h2>Patient</h2>
+            <p class="privacy">Nothing here is saved. New Patient clears every field.</p>
+          </div>
 
           <fieldset>
-            <legend>Age entry</legend>
-            <div class="seg" role="radiogroup" aria-label="Age entry mode">
-              <label><input type="radio" name="mode" value="dob" checked> Date of birth</label>
-              <label><input type="radio" name="mode" value="age"> Current age only</label>
+            <legend>Age</legend>
+            <div class="pills" role="radiogroup" aria-label="Age entry mode">
+              <label><input type="radio" name="mode" value="dob" checked><span>Date of Birth</span></label>
+              <label><input type="radio" name="mode" value="age"><span>Current Age</span></label>
             </div>
             <div id="dob-fields" class="field">
               <label for="dob">Date of birth</label>
               <input id="dob" name="dob" type="date">
-              <p class="hint">Gives exact calendar visit dates. The date stays in this browser tab only.</p>
+              <p class="hint">Exact calendar visit dates. The date stays in this tab only.</p>
             </div>
             <div id="age-fields" class="grid-3 hidden">
               <div class="field"><label for="age-years">Years</label><input id="age-years" type="number" min="0" max="18" value="0"></div>
               <div class="field"><label for="age-months">Months</label><input id="age-months" type="number" min="0" max="11" value="2"></div>
               <div class="field"><label for="age-days">Days</label><input id="age-days" type="number" min="0" max="30" value="0"></div>
-              <p class="hint span-3">Zero-DOB privacy mode. Visit cards show target ages instead of calendar dates.</p>
+              <p class="hint span-3">Privacy mode with no date of birth. Visit cards show ages only.</p>
             </div>
           </fieldset>
 
           <fieldset>
             <legend>Guideline</legend>
-            <div class="seg" role="radiogroup" aria-label="Guideline">
-              <label><input type="radio" name="guideline" value="aap" checked> AAP 2026 (Red Book)</label>
-              <label><input type="radio" name="guideline" value="cdc"> CDC (Currently Posted 2025 Schedule)</label>
+            <div class="pills" role="radiogroup" aria-label="Guideline">
+              <label><input type="radio" name="guideline" value="aap" checked><span>AAP 2026</span></label>
+              <label><input type="radio" name="guideline" value="cdc"><span>CDC (2025)</span></label>
             </div>
             <p class="note" id="stay-note"></p>
           </fieldset>
 
           <fieldset>
-            <legend>Prior doses</legend>
-            <p class="hint">Record doses already given. Combination vaccines automatically credit their component antigens. Invalid doses are flagged and repeated in the new plan.</p>
-            <div id="prior-list" class="prior-list"></div>
-            <button type="button" class="ghost" id="add-prior">Add prior dose</button>
-            <div id="prior-flags" class="flags" aria-live="polite"></div>
+            <legend>Visit style</legend>
+            <p class="field-label">Max shots / visit</p>
+            <input type="hidden" id="max-inj" value="standard">
+            <div class="pills pills-4" data-pills="max-inj" role="group" aria-label="Max shots per visit">
+              <button type="button" data-value="1">1</button>
+              <button type="button" data-value="2">2</button>
+              <button type="button" data-value="3">3</button>
+              <button type="button" data-value="standard" class="is-on">Standard</button>
+            </div>
+            <p class="hint">Oral rotavirus does not count as a shot.</p>
+            <p class="field-label">Visit spacing</p>
+            <input type="hidden" id="spacing" value="4">
+            <div class="pills pills-4" data-pills="spacing" role="group" aria-label="Visit spacing">
+              <button type="button" data-value="2">2w</button>
+              <button type="button" data-value="4" class="is-on">4w</button>
+              <button type="button" data-value="6">6w</button>
+              <button type="button" data-value="8">8w</button>
+            </div>
           </fieldset>
 
-          <fieldset>
-            <legend>Delay and split-up controls</legend>
-            <div class="field">
-              <label for="max-inj">Max injections per visit</label>
-              <select id="max-inj">
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="standard" selected>Standard (routine)</option>
-              </select>
-              <p class="hint">Oral rotavirus does not count as an injection.</p>
+          <details class="drawer" id="drawer-prior">
+            <summary>
+              <span>Prior doses</span>
+              <span class="pill-badge" id="badge-prior">0 prior doses</span>
+            </summary>
+            <div class="drawer-body">
+              <p class="hint">Combination vaccines credit their component antigens. Invalid doses are flagged and repeated.</p>
+              <div id="prior-list" class="prior-list"></div>
+              <button type="button" class="ghost" id="add-prior">Add prior dose</button>
+              <div id="prior-flags" class="flags" aria-live="polite"></div>
             </div>
-            <div class="field">
-              <label for="spacing">Minimum spacing between split visits</label>
-              <select id="spacing">
-                <option value="2">2 weeks</option>
-                <option value="4" selected>4 weeks</option>
-                <option value="6">6 weeks</option>
-                <option value="8">8 weeks</option>
-              </select>
-            </div>
-            <div class="field">
+          </details>
+
+          <details class="drawer" id="drawer-delay">
+            <summary>
+              <span>Delay or defer vaccines</span>
+              <span class="pill-badge" id="badge-delay">All included</span>
+            </summary>
+            <div class="drawer-body">
               <label class="check"><input type="checkbox" id="delay-start"> Don’t start until age</label>
               <div class="grid-2">
-                <input id="delay-years" type="number" min="0" max="18" value="0" aria-label="Delay start years">
-                <input id="delay-months" type="number" min="0" max="11" value="0" aria-label="Delay start months">
+                <div class="field"><label for="delay-years">Years</label><input id="delay-years" type="number" min="0" max="18" value="0"></div>
+                <div class="field"><label for="delay-months">Months</label><input id="delay-months" type="number" min="0" max="11" value="0"></div>
               </div>
+              <div id="vaccine-prefs" class="prefs"></div>
             </div>
-            <div id="vaccine-prefs" class="prefs"></div>
-          </fieldset>
+          </details>
 
-          <fieldset>
-            <legend>Products and extras</legend>
-            <label class="check"><input type="checkbox" id="use-combos"> Combination vaccines (“fewest needle sticks”)</label>
-            <label class="check"><input type="checkbox" id="mmrv-pref"> Parent prefers MMRV for the first dose at 12–47 months (CDC)</label>
-            <label class="check"><input type="checkbox" id="include-flu"> Include influenza</label>
-            <label class="check"><input type="checkbox" id="include-covid"> Include COVID-19</label>
-            <label class="check"><input type="checkbox" id="include-rsv"> Include RSV infant antibody</label>
-            <label class="check"><input type="checkbox" id="florida"> Florida childcare and school checkpoints</label>
-          </fieldset>
+          <details class="drawer" id="drawer-options">
+            <summary>
+              <span>Additional options</span>
+              <span class="pill-badge" id="badge-options">Combos off</span>
+            </summary>
+            <div class="drawer-body">
+              <label class="check"><input type="checkbox" id="use-combos"> Combination vaccines — fewest needle sticks</label>
+              <label class="check"><input type="checkbox" id="mmrv-pref"> Parent prefers MMRV for the first dose at 12–47 months (CDC)</label>
+              <label class="check"><input type="checkbox" id="include-flu"> Include influenza</label>
+              <label class="check"><input type="checkbox" id="include-covid"> Include COVID-19</label>
+              <label class="check"><input type="checkbox" id="include-rsv"> Include RSV infant antibody</label>
+              <label class="check"><input type="checkbox" id="florida"> Florida childcare and school checkpoints</label>
+            </div>
+          </details>
 
           <button type="submit" class="primary" id="build-btn">Build visit plan</button>
         </form>
 
         <section class="results" aria-live="polite">
           <div id="empty-state" class="panel empty">
-            <h2>Visit-by-visit plan</h2>
-            <p>Enter a date of birth or current age, then build a plan. The schedule is generated from scratch for this patient only.</p>
+            <div class="empty-mark" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="36" height="36"><circle cx="30" cy="34" r="16" fill="none" stroke="#5b4bdb" stroke-width="3.5"/><path d="M30 24v11l8 4.5" fill="none" stroke="#5b4bdb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="44" y="12" width="8" height="15" rx="2.5" fill="#e0a100"/><rect x="46.2" y="9.5" width="3.6" height="3.6" rx="1" fill="#e0a100"/></svg>
+            </div>
+            <h2>Visit-by-visit schedule</h2>
+            <p>Enter a date of birth or current age, then build a plan. Each patient starts from a blank slate.</p>
           </div>
           <div id="plan-output" class="hidden"></div>
         </section>
@@ -137,18 +168,21 @@
     </section>
 
     <section id="view-differences" class="view hidden">
-      <div class="panel">
-        <h2>AAP 2026 vs CDC currently posted (2025)</h2>
-        <p id="diff-intro"></p>
-        <div class="table-wrap">
+      <div class="panel diff-panel">
+        <div class="panel-head">
+          <h2>CDC vs. AAP</h2>
+          <p id="diff-intro"></p>
+        </div>
+        <div class="diff-cards" id="diff-cards"></div>
+        <div class="table-wrap diff-table">
           <table>
             <thead>
-              <tr><th>#</th><th>Topic</th><th>CDC posted 2025</th><th>AAP 2026</th></tr>
+              <tr><th>#</th><th>Topic</th><th><span class="src-badge cdc">CDC 2025</span></th><th><span class="src-badge aap">AAP 2026</span></th></tr>
             </thead>
             <tbody id="diff-body"></tbody>
           </table>
         </div>
-        <ul class="sources" id="diff-sources"></ul>
+        <div class="sources" id="diff-sources"></div>
       </div>
     </section>
 
@@ -165,7 +199,7 @@
   </main>
 
   <footer class="foot">
-    <p>© Lauren Levy, MD · Shot Clock v1 · Clinical sources last verified December 20, 2026</p>
+    <p>© Lauren Levy, MD · Shot Clock · <a href="#/about">Disclaimer</a> · Sources verified December 20, 2026</p>
   </footer>
 
   <script type="module" src="./js/app.js"></script>

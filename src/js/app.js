@@ -18,6 +18,9 @@ function currentTheme() {
 function applyTheme(theme) {
   if (theme === 'dark' || theme === 'light') document.documentElement.setAttribute('data-theme', theme);
   else document.documentElement.removeAttribute('data-theme');
+  const dark = theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches);
+  const toggle = $('theme-toggle');
+  if (toggle) toggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
 }
 
 function initTheme() {
@@ -60,6 +63,15 @@ function syncMode() {
   $('age-fields').classList.toggle('hidden', !age);
 }
 
+function setPill(id, value) {
+  $(id).value = value;
+  const group = document.querySelector(`[data-pills="${id}"]`);
+  if (!group) return;
+  for (const btn of group.querySelectorAll('button')) {
+    btn.classList.toggle('is-on', btn.dataset.value === String(value));
+  }
+}
+
 function vaccinePrefsFromDom() {
   const vaccines = {};
   for (const item of VACCINE_CONTROLS) {
@@ -75,7 +87,7 @@ function vaccinePrefsFromDom() {
 
 function readInput() {
   const today = todayISO();
-  const input = {
+  return {
     mode: mode(),
     today,
     dob: $('dob').value || null,
@@ -105,12 +117,24 @@ function readInput() {
       floridaCheckpoints: $('florida').checked,
     },
   };
-  return input;
 }
 
 function patientDob(input) {
   if (input.mode === 'age') return impliedDobFromAge(input.today, { years: input.ageYears, months: input.ageMonths, days: input.ageDays });
   return input.dob;
+}
+
+function updateBadges() {
+  const priorCount = state.prior.length;
+  $('badge-prior').textContent = `${priorCount} prior dose${priorCount === 1 ? '' : 's'}`;
+  const prefs = vaccinePrefsFromDom();
+  const delayed = Object.values(prefs).filter((p) => p.status !== 'include').length + ($('delay-start').checked ? 1 : 0);
+  $('badge-delay').textContent = delayed ? `${delayed} custom` : 'All included';
+  const extras = [];
+  if ($('use-combos').checked) extras.push('Combos on');
+  if ($('include-flu').checked || $('include-covid').checked || $('include-rsv').checked) extras.push('Seasonal on');
+  if ($('florida').checked) extras.push('FL checkpoints');
+  $('badge-options').textContent = extras.length ? extras.join(' · ') : 'Combos off';
 }
 
 function renderPrefs() {
@@ -162,6 +186,7 @@ function renderPrior() {
     if (product) product.value = state.prior[index].product;
   }
   refreshPriorFlags();
+  updateBadges();
 }
 
 function refreshPriorFlags() {
@@ -184,46 +209,65 @@ function visitNotes(visit) {
     .slice(0, 4);
 }
 
+function productPill(product) {
+  const kind = product.oral ? 'oral' : product.antigens.length > 1 ? 'combo' : 'shot';
+  const subtitle = product.antigens.length > 1 ? product.antigens.join(' · ') : product.oral ? 'Oral dose' : 'Injection';
+  return `<span class="vax ${kind}">${product.label}<small>${subtitle}</small></span>`;
+}
+
+function reasonBadges(visit) {
+  const badges = [];
+  if (visit.notes.some((n) => /28-day live/i.test(n))) badges.push('28-day live spacing');
+  if (visit.notes.some((n) => /aged out|14 weeks 6 days|8 months 0 days/i.test(n))) badges.push('Age window');
+  return badges.map((b) => `<span class="reason">${b}</span>`).join('');
+}
+
 function renderPlan(plan) {
   if (plan.error) {
     $('empty-state').classList.remove('hidden');
     $('plan-output').classList.add('hidden');
-    $('empty-state').innerHTML = `<h2>Visit-by-visit plan</h2><p>${plan.error}</p>`;
+    $('empty-state').innerHTML = `<h2>Visit-by-visit schedule</h2><p>${plan.error}</p>`;
     return;
   }
   $('empty-state').classList.add('hidden');
   $('plan-output').classList.remove('hidden');
-  const warnings = [
-    ...plan.warnings,
-    ...plan.agedOut.map((a) => a.reason),
-  ];
+  const warnings = [...plan.warnings, ...plan.agedOut.map((a) => a.reason)];
   const invalid = plan.validation.doses.filter((d) => !d.valid);
   $('plan-output').innerHTML = `
-    <div class="panel">
-      <h2>Brand-new visit plan</h2>
-      <p class="hint">${plan.guideline === 'cdc' ? 'CDC (Currently Posted 2025 Schedule)' : 'AAP 2026 (Red Book)'} · ${plan.mode === 'age' ? 'Ages only, no date of birth stored' : 'Calendar dates from the entered date of birth'}</p>
+    <div class="panel plan-card">
+      <h2>Visit-by-visit schedule</h2>
+      <p class="plan-kicker">${plan.guideline === 'cdc' ? 'CDC (Currently Posted 2025 Schedule)' : 'AAP 2026 (Red Book)'} · ${plan.mode === 'age' ? 'Ages only' : 'Calendar dates from the entered date of birth'}</p>
       <div class="summary">
-        <div class="stat"><strong>${plan.summary.visits}</strong><span>Total visits</span></div>
-        <div class="stat"><strong>${plan.summary.maxInjections}</strong><span>Max injections in any visit</span></div>
-        <div class="stat"><strong>${plan.summary.completionAge}</strong><span>Completion age</span></div>
-        <div class="stat"><strong>${plan.summary.agedOut + plan.summary.deferred}</strong><span>Aged-out or deferred</span></div>
+        <div class="stat"><strong class="num">${plan.summary.visits}</strong><span>Total visits</span></div>
+        <div class="stat"><strong class="num">${plan.summary.maxInjections}</strong><span>Max shots / visit</span></div>
+        <div class="stat"><strong class="num">${plan.summary.completionAge}</strong><span>Finishes at age</span></div>
+        <div class="stat"><strong class="num">${plan.summary.agedOut + plan.summary.deferred}</strong><span>Deferred / aged out</span></div>
       </div>
       <div class="toolbar">
-        <button type="button" class="primary" id="print-btn" style="width:auto">Print visit handout</button>
-        <button type="button" class="ghost" id="copy-btn">Copy Plain-Text Plan</button>
+        <button type="button" class="primary" id="print-btn">Print handout</button>
+        <button type="button" class="ghost" id="copy-btn">Copy Plan</button>
       </div>
       ${warnings.length ? `<div class="warn-box">${[...new Set(warnings)].map((w) => `<p>${w}</p>`).join('')}</div>` : ''}
       ${invalid.length ? `<div class="bad-box"><strong>Prior doses that will be repeated</strong>${invalid.map((d) => `<p>${d.product} (${d.date}): ${d.reasons.join(' ')}</p>`).join('')}</div>` : ''}
-      ${plan.visits.map((visit) => `
-        <article class="visit">
-          <h3>Visit ${visit.index}: ${plan.mode === 'age' ? visit.ageLabel : `${visit.dateLabel} · ${visit.ageLabel}`}</h3>
-          <p>${visit.injections} injection${visit.injections === 1 ? '' : 's'}${visit.oral ? ` · ${visit.oral} oral` : ''}</p>
-          <div class="badges">${visit.products.map((p) => `<span class="badge">${p.label}</span>`).join('')}</div>
-          ${visit.tags.length ? `<div class="badges">${visit.tags.map((t) => `<span class="tag">${t.label}</span>`).join('')}</div>` : ''}
-          ${visitNotes(visit).length ? `<ul>${visitNotes(visit).map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
-        </article>
-      `).join('')}
-      <aside class="disclaimer-banner">Educational planning tool for parents and clinicians. Verify every dose against official AAP/CDC schedules and with the child’s pediatrician before administering. All calculations run locally in the browser with zero data stored or transmitted.</aside>
+      <div class="timeline">
+        ${plan.visits.map((visit) => `
+          <article class="visit">
+            <div class="visit-meta">
+              <span>Visit ${visit.index}</span>
+              <span>${visit.injections} shot${visit.injections === 1 ? '' : 's'}${visit.oral ? ` · ${visit.oral} oral` : ''}</span>
+            </div>
+            <h3>${plan.mode === 'age' ? visit.ageLabel : `${visit.dateLabel}`}</h3>
+            <div class="visit-meta"><span>${visit.ageLabel}</span></div>
+            <div class="badges">${visit.products.map(productPill).join('')}</div>
+            <div class="badges">
+              ${reasonBadges(visit)}
+              ${visit.tags.map((t) => `<span class="tag">${t.label}</span>`).join('')}
+            </div>
+            ${visitNotes(visit).length ? `<ul>${visitNotes(visit).map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
+          </article>
+        `).join('')}
+      </div>
+      <aside class="disclaimer-banner print-disclaimer">Educational planning tool for parents and clinicians. Verify every dose against official AAP/CDC schedules and with the child’s pediatrician before administering. All calculations run locally in the browser with zero data stored or transmitted.</aside>
     </div>
   `;
   $('print-btn').addEventListener('click', () => window.print());
@@ -247,6 +291,9 @@ function buildPlan(event) {
   }
   state.plan = generateSchedule(input);
   renderPlan(state.plan);
+  if (matchMedia('(max-width: 959px)').matches) {
+    $('plan-output').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 function resetAll() {
@@ -254,35 +301,47 @@ function resetAll() {
   state.prior = [];
   state.plan = null;
   $('dob').value = '';
+  setPill('max-inj', 'standard');
+  setPill('spacing', '4');
   renderPrior();
   syncMode();
+  updateBadges();
   $('empty-state').classList.remove('hidden');
-  $('empty-state').innerHTML = '<h2>Visit-by-visit plan</h2><p>Enter a date of birth or current age, then build a plan. The schedule is generated from scratch for this patient only.</p>';
+  $('empty-state').innerHTML = '<div class="empty-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="36" height="36"><circle cx="30" cy="34" r="16" fill="none" stroke="#5b4bdb" stroke-width="3.5"/><path d="M30 24v11l8 4.5" fill="none" stroke="#5b4bdb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="44" y="12" width="8" height="15" rx="2.5" fill="#e0a100"/><rect x="46.2" y="9.5" width="3.6" height="3.6" rx="1" fill="#e0a100"/></svg></div><h2>Visit-by-visit schedule</h2><p>Enter a date of birth or current age, then build a plan. Each patient starts from a blank slate.</p>';
   $('plan-output').classList.add('hidden');
   $('plan-output').innerHTML = '';
   $('prior-flags').innerHTML = '';
 }
 
 function renderDifferences() {
-  $('stay-note').textContent = COURT_STAY_NOTE;
+  $('stay-note').textContent = 'CDC here means the schedule CDC currently posts (2025). A March 16, 2026 court stay paused the January 2026 CDC schedule.';
   $('diff-intro').textContent = COURT_STAY_NOTE;
+  $('diff-cards').innerHTML = DIFFERENCES.map((row) => `
+    <article class="diff-card">
+      <h3>${row.id}. ${row.topic}</h3>
+      <div class="diff-pair">
+        <div><span class="src-badge cdc">CDC 2025</span><p>${row.cdc}</p></div>
+        <div><span class="src-badge aap">AAP 2026</span><p>${row.aap}</p></div>
+      </div>
+    </article>
+  `).join('');
   $('diff-body').innerHTML = DIFFERENCES.map((row) => `
     <tr>
-      <td>${row.id}</td>
+      <td class="num">${row.id}</td>
       <td>${row.topic}</td>
       <td>${row.cdc}</td>
       <td>${row.aap}</td>
     </tr>
   `).join('');
   $('diff-sources').innerHTML = `
-    <li><a href="${GUIDELINE_SOURCES.aap.url}">AAP 2026 immunization schedule</a> (${GUIDELINE_SOURCES.aap.updated})</li>
-    <li><a href="${GUIDELINE_SOURCES.aap.policyUrl}">AAP 2026 policy statement</a></li>
-    <li><a href="${GUIDELINE_SOURCES.cdc.url}">CDC child and adolescent schedule, currently posted 2025</a></li>
-    <li><a href="${GUIDELINE_SOURCES.cdc.catchUpUrl}">CDC catch-up schedule</a></li>
-    <li><a href="${GUIDELINE_SOURCES.cdc.notesUrl}">CDC schedule notes</a></li>
-    <li><a href="${GUIDELINE_SOURCES.stay.crs}">CRS Insight IN12684 on the March 16, 2026 stay</a></li>
-    <li><a href="${GUIDELINE_SOURCES.timing}">CDC timing and spacing of immunobiologics</a></li>
-    <li><a href="${GUIDELINE_SOURCES.florida}">Florida immunization information for parents</a></li>
+    <a href="${GUIDELINE_SOURCES.aap.url}">AAP 2026 schedule</a>
+    <a href="${GUIDELINE_SOURCES.aap.policyUrl}">AAP 2026 policy</a>
+    <a href="${GUIDELINE_SOURCES.cdc.url}">CDC posted 2025 schedule</a>
+    <a href="${GUIDELINE_SOURCES.cdc.catchUpUrl}">CDC catch-up</a>
+    <a href="${GUIDELINE_SOURCES.cdc.notesUrl}">CDC notes</a>
+    <a href="${GUIDELINE_SOURCES.stay.crs}">CRS stay note</a>
+    <a href="${GUIDELINE_SOURCES.timing}">CDC timing and spacing</a>
+    <a href="${GUIDELINE_SOURCES.florida}">Florida immunization</a>
   `;
 }
 
@@ -297,6 +356,13 @@ function bind() {
     } else if (!event.target.closest('#prior-list')) {
       refreshPriorFlags();
     }
+    updateBadges();
+  });
+  $('intake').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-pills] button');
+    if (!btn) return;
+    setPill(btn.parentElement.dataset.pills, btn.dataset.value);
+    updateBadges();
   });
   $('add-prior').addEventListener('click', () => {
     state.prior.push({
@@ -334,10 +400,12 @@ function bind() {
 }
 
 initTheme();
+applyTheme(currentTheme());
 renderPrefs();
 renderPrior();
 renderDifferences();
 syncMode();
+updateBadges();
 bind();
 route();
 
