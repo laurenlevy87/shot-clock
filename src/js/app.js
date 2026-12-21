@@ -222,8 +222,23 @@ function reasonBadges(visit) {
   return badges.map((b) => `<span class="reason">${b}</span>`).join('');
 }
 
+function showJump(count) {
+  $('jump-count').textContent = String(count);
+  $('jump-schedule').classList.remove('hidden');
+}
+
+function hideJump() {
+  $('jump-schedule').classList.add('hidden');
+}
+
+function jumpToSchedule() {
+  const target = $('plan-output').classList.contains('hidden') ? $('empty-state') : $('plan-output');
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function renderPlan(plan) {
   if (plan.error) {
+    hideJump();
     $('empty-state').classList.remove('hidden');
     $('plan-output').classList.add('hidden');
     $('empty-state').innerHTML = `<h2>Visit-by-visit schedule</h2><p>${plan.error}</p>`;
@@ -233,6 +248,7 @@ function renderPlan(plan) {
   $('plan-output').classList.remove('hidden');
   const warnings = [...plan.warnings, ...plan.agedOut.map((a) => a.reason)];
   const invalid = plan.validation.doses.filter((d) => !d.valid);
+  showJump(plan.summary.visits);
   $('plan-output').innerHTML = `
     <div class="panel plan-card">
       <h2>Visit-by-visit schedule</h2>
@@ -311,6 +327,7 @@ function resetAll() {
   $('plan-output').classList.add('hidden');
   $('plan-output').innerHTML = '';
   $('prior-flags').innerHTML = '';
+  hideJump();
 }
 
 function renderDifferences() {
@@ -369,7 +386,10 @@ function closeLegal() {
 }
 
 function bindLegal() {
-  $('legal-open').addEventListener('click', openLegal);
+  for (const btn of document.querySelectorAll('[data-legal-open]')) {
+    btn.addEventListener('click', openLegal);
+  }
+  $('jump-schedule').addEventListener('click', jumpToSchedule);
   $('legal-close').addEventListener('click', closeLegal);
   $('legal-modal').addEventListener('click', (event) => {
     if (event.target === $('legal-modal')) closeLegal();

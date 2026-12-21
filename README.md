@@ -34,4 +34,4 @@ The app uses relative URLs and hash routes, so one build works at a domain root 
 
 ## Copyright
 
-© Lauren Levy, MD. All rights reserved.
+© 2026 Lauren Levy · Shot Clock™. All rights reserved.

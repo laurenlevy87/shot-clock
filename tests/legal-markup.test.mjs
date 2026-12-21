@@ -11,6 +11,8 @@ describe('launch copyright and legal markup', () => {
 
   it('includes the 2026 copyright footer and About & Legal control', () => {
     assert.match(html, /© 2026 Lauren Levy · Shot Clock™\. All rights reserved\./);
+    assert.doesNotMatch(html, /© Lauren Levy, MD/);
+    assert.doesNotMatch(readFileSync(new URL('../README.md', import.meta.url), 'utf8'), /© Lauren Levy, MD/);
     assert.match(html, /id="legal-open"[^>]*>About &amp; Legal</);
   });
 
